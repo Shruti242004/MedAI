@@ -1,0 +1,49 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: Flask (Backend)",
+            "type": "python",
+            "request": "launch",
+            "module": "flask",
+            "cwd": "${workspaceFolder}/medicine_tracker/backend",
+            "env": {
+                "FLASK_APP": "app.py",
+                "FLASK_DEBUG": "1"
+            },
+            "args": [
+                "run",
+                "--no-debugger",
+                "--no-reload",
+                "--port",
+                "5000"
+            ],
+            "jinja": true,
+            "presentation": {
+                "group": "backend",
+                "order": 1
+            }
+        },
+        {
+            "name": "Python: HTTP Server (Frontend)",
+            "type": "python",
+            "request": "launch",
+            "module": "http.server",
+            "cwd": "${workspaceFolder}/medicine_tracker/frontend",
+            "args": [
+                "3000"
+            ],
+            "presentation": {
+                "group": "frontend",
+                "order": 2
+            }
+        }
+    ],
+    "compounds": [
+        {
+            "name": "Run Medicine Tracker (Full Stack)",
+            "configurations": ["Python: Flask (Backend)", "Python: HTTP Server (Frontend)"],
+            "stopAll": true
+        }
+    ]
+}

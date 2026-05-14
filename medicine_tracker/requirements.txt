@@ -1,0 +1,12 @@
+flask
+flask-sqlalchemy
+flask-cors
+werkzeug
+requests
+python-dotenv
+google-generativeai
+pillow
+reportlab
+scikit-learn
+pandas
+numpy

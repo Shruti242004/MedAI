@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedAI Tracker</title>
+    <!-- PWA Setup -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#58a6ff">
+    <!-- Fonts & CSS -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Leaflet Map CSS/JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Ionicons -->
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+</head>
+
+<body>
+    <!-- Auth Screen -->
+    <div id="auth-screen" class="auth-container">
+        <div class="card glass-panel auth-card">
+            <div class="logo justify-center mb-20">
+                <ion-icon name="medkit"></ion-icon>
+                <span>MedAI</span>
+            </div>
+            <h2 id="auth-title">Welcome Back</h2>
+            <form id="auth-form" class="mt-10">
+                <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="auth-username" required>
+                </div>
+                <div class="input-group mt-10" id="auth-phone-group" style="display: none;">
+                    <label>Phone Number (SMS Info)</label>
+                    <input type="text" id="auth-phone">
+                </div>
+                <div class="input-group mt-10">
+                    <label>Password</label>
+                    <input type="password" id="auth-password" required>
+                </div>
+                <!-- Role Selection -->
+                <div class="input-group mt-10" id="auth-role-group" style="display: none;">
+                    <label>I am a...</label>
+                    <select id="auth-role"
+                        style="padding: 10px; background: rgba(0,0,0,0.2); color:white; border: 1px solid var(--panel-border); border-radius:8px;">
+                        <option value="patient">Patient</option>
+                        <option value="doctor">Medical Professor</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary"
+                    style="width:100%; justify-content:center; margin-top:20px;" id="auth-submit-btn">Login</button>
+            </form>
+            <p class="mt-10" style="text-align: center; color: var(--text-muted); cursor: pointer;" id="auth-toggle">
+                Don't have an account? Sign up</p>
+        </div>
+    </div>
+
+    <div class="layout" id="app-layout" style="display: none;">
+        <!-- Sidebar -->
+        <aside class="sidebar glass-panel">
+            <div class="logo">
+                <ion-icon name="medkit"></ion-icon>
+                <span>MedAI</span>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-target="view-dashboard" id="nav-dashboard">
+                    <ion-icon name="home-outline"></ion-icon> Dashboard
+                </a>
+                <a href="#" class="nav-item" data-target="view-doctor" id="nav-doctor" style="display: none;">
+                    <ion-icon name="medkit-outline"></ion-icon> Patients
+                    <span class="badge" style="background:var(--warning)">Pro</span>
+                </a>
+                <a href="#" class="nav-item" data-target="view-schedule" id="nav-schedule">
+                    <ion-icon name="calendar-outline"></ion-icon> Schedule
+                </a>
+                <a href="#" class="nav-item" data-target="view-scan" id="nav-scan">
+                    <ion-icon name="scan-outline"></ion-icon> AI Scan
+                    <span class="badge">New</span>
+                </a>
+                <a href="#" class="nav-item" data-target="view-alternatives" id="nav-alternatives">
+                    <ion-icon name="swap-horizontal-outline"></ion-icon> Alternatives
+                </a>
+                <a href="#" class="nav-item" data-target="view-rag" id="nav-rag">
+                    <ion-icon name="document-attach-outline"></ion-icon> Lab Reports
+                    <span class="badge" style="background:var(--success)">AI</span>
+                </a>
+                <a href="#" class="nav-item" data-target="view-reports" id="nav-reports">
+                    <ion-icon name="analytics-outline"></ion-icon> Reports
+                </a>
+            </nav>
+            <div class="profile-card mt-10" style="margin-top:auto">
+                <div class="avatar">
+                    <img src="https://ui-avatars.com/api/?name=User&background=2f3542&color=fff" id="profile-avatar"
+                        alt="User">
+                </div>
+                <div class="info">
+                    <h4 id="profile-name">Loading...</h4>
+                    <p id="profile-role">Patient Plan</p>
+                </div>
+                <button class="delete-btn" title="Logout" onclick="logout()" style="margin-left:auto"><ion-icon
+                        name="log-out-outline"></ion-icon></button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-nav">
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <h1 id="view-title">Health Overview</h1>
+                    <select id="lang-select" class="btn btn-secondary" style="padding: 5px 10px; border-radius: 8px;">
+                        <option value="en-US">English</option>
+                        <option value="hi-IN">Hindi</option>
+                    </select>
+                    <label class="switch">
+                        <input type="checkbox" id="elderly-toggle">
+                        <span class="slider round"></span>
+                    </label>
+                    <span style="font-size: 14px; color: var(--text-muted); font-weight: 600;">Elderly</span>
+                </div>
+                <div class="search-bar">
+                    <ion-icon name="search-outline"></ion-icon>
+                    <input type="text" placeholder="Search...">
+                </div>
+            </header>
+
+            <!-- DOCTOR VIEW -->
+            <div id="view-doctor" class="dashboard-grid content-view" style="display: none;">
+                <div class="card glass-panel span-col">
+                    <h2>👨‍⚕️ Doctor Dashboard: Patient Overview</h2>
+                    <p class="placeholder-text" style="align-self: flex-start; margin-top:0;">Select a patient to view
+                        their AI reports or update their schedule.</p>
+                    <div style="display:flex; gap:8px; margin-bottom: 20px; align-items: center;">
+                        <input type="text" id="request-patient-username" placeholder="Patient Username to Request Access..."
+                            style="flex:1; padding:10px; border-radius:8px; border:1px solid var(--panel-border); background:rgba(0,0,0,0.2); color:white;">
+                        <button id="btn-request-patient" class="btn btn-primary" onclick="requestPatient()">Request Access</button>
+                    </div>
+                    <div style="margin-top:20px;">
+                        <ul id="patients-list" class="med-list">
+                            <p class="placeholder-text">Loading patients...</p>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard View -->
+            <div id="view-dashboard" class="dashboard-grid content-view active-view">
+                <!-- Hero Section & Health Score -->
+                <div class="card glass-panel span-col hero-card" style="display: flex; justify-content: space-between; align-items: center;">
+                    <div class="hero-content">
+                        <h2 id="hero-greeting">Good Morning, User!</h2>
+                        <p id="hero-status">You have 0 medications due today. Stay healthy!</p>
+                        <div class="adherence-bar-container" style="margin-top: 15px; width: 250px; background: rgba(255,255,255,0.1); height: 8px; border-radius: 4px;">
+                            <div id="adherence-progress" style="width: 85%; height: 100%; background: var(--success); border-radius: 4px; box-shadow: 0 0 10px var(--success);"></div>
+                        </div>
+                        <p style="font-size: 12px; margin-top: 5px; color: var(--text-muted);">Monthly Adherence: <span id="adherence-pct">85%</span></p>
+                    </div>
+                    <div class="health-score-widget">
+                        <div class="score-circle">
+                            <span id="health-score-value">92</span>
+                            <small>Health Score</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Medicine Section -->
+                <div class="card glass-panel span-col" id="add-med-card">
+                    <h2>Add New Medicine</h2>
+                    <form id="add-med-form" class="med-form">
+                        <input type="hidden" id="add-med-patient-id" value="">
+                        <div class="input-group">
+                            <label for="med-name">Medicine Name</label>
+                            <input type="text" id="med-name" required placeholder="e.g. Paracetamol">
+                        </div>
+                        <div class="input-group">
+                            <label for="med-dosage">Dosage</label>
+                            <input type="text" id="med-dosage" required placeholder="e.g. 500mg">
+                        </div>
+                        <div class="input-group">
+                            <label for="med-time">Time</label>
+                            <input type="time" id="med-time" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="med-duration">Days</label>
+                            <input type="number" id="med-duration" value="7" min="1" required style="padding:10px; border-radius:8px; border:1px solid var(--panel-border); background:rgba(0,0,0,0.2); color:white;">
+                        </div>
+                        <div class="input-group">
+                            <label for="med-quantity">Total Pills (Stock)</label>
+                            <input type="number" id="med-quantity" value="20" min="1" required style="padding:10px; border-radius:8px; border:1px solid var(--panel-border); background:rgba(0,0,0,0.2); color:white;">
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <ion-icon name="add-circle-outline"></ion-icon> Add Medicine
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Pending Prescriptions Section -->
+                <div class="card glass-panel span-col" id="pending-prescriptions-card" style="display: none;">
+                    <h2 style="color: var(--warning)"><ion-icon name="medkit-outline"></ion-icon> Pending Prescriptions</h2>
+                    <p class="placeholder-text" style="align-self: flex-start; margin-top:0;">Your doctor has prescribed the following medications. Please review and accept them to add to your active schedule.</p>
+                    <ul id="pending-med-list" class="med-list mt-10">
+                    </ul>
+                </div>
+
+                <!-- Pending Doctor Requests -->
+                <div class="card glass-panel span-col" id="patient-requests-card" style="display: none;">
+                    <h2 style="color: var(--warning)"><ion-icon name="alert-circle-outline"></ion-icon> Pending Access Requests</h2>
+                    <p class="placeholder-text" style="align-self: flex-start; margin-top:0;">Doctors requesting access to manage your medical schedule.</p>
+                    <ul id="pending-requests-list" class="med-list mt-10">
+                    </ul>
+                </div>
+
+                <!-- Schedule Section -->
+                <div class="card glass-panel list-card">
+                    <h2 id="schedule-title">Daily Schedule</h2>
+                    <ul id="med-list" class="med-list">
+                        <!-- Filled dynamically -->
+                        <p class="placeholder-text">No medicines added yet.</p>
+                    </ul>
+                </div>
+
+                <!-- Drug Interaction Panel -->
+                <div class="card glass-panel list-card">
+                    <h2>AI Interaction Checker</h2>
+                    <div class="status-banner" id="interaction-banner">
+                        <ion-icon name="shield-checkmark-outline"></ion-icon>
+                        <div class="status-info">
+                            <h3>Safe Mode</h3>
+                            <p>No severe interactions detected in your schedule.</p>
+                        </div>
+                    </div>
+                    <div class="interaction-details" id="interaction-details">
+                        <!-- Details populated via JS -->
+                    </div>
+                    <button id="check-btn" class="btn btn-secondary mt-10">Run Analysis</button>
+                </div>
+            </div>
+
+            <!-- Schedule View -->
+            <div id="view-schedule" class="dashboard-grid content-view" style="display: none;">
+                <div class="card glass-panel span-col">
+                    <h2>Full Schedule</h2>
+                    <p>Refer to the Dashboard for your active due reminders.</p>
+                    <ul id="full-med-list" class="med-list mt-20">
+                        <p class="placeholder-text">No medicines added in your schedule yet.</p>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- AI Scan View -->
+            <div id="view-scan" class="dashboard-grid content-view" style="display: none;">
+                <!-- Prescription Scan Section -->
+                <div class="card glass-panel span-col">
+                    <h2>📷 Advanced AI Prescription Scanner</h2>
+                    <p class="placeholder-text" style="align-self: flex-start; margin-top:0;">Upload a photo of your
+                        prescription. Our Deep Learning OCR model will extract the medicines automatically.</p>
+                    <div class="upload-area mt-10" style="display:flex; gap:16px; position: relative;">
+                        <input type="file" id="prescription-upload" accept="image/*" capture="environment" hidden>
+                        
+                        <!-- NEW: Floating Scan Animation Container -->
+                        <div id="scan-animation-container" class="scan-laser-container" style="display: none;">
+                            <div class="scan-laser"></div>
+                        </div>
+
+                        <button class="btn btn-primary"
+                            style="flex:1; justify-content: center; padding: 20px; font-size: 18px;"
+                            onclick="document.getElementById('prescription-upload').click()">
+                            <ion-icon name="document-text-outline" style="font-size: 24px;"></ion-icon> Scan
+                            Prescription
+                        </button>
+
+                    </div>
+                    <div id="scan-results" style="margin-top: 20px; color: var(--accent); white-space: pre-wrap; min-height: 50px;">
+                    </div>
+                </div>
+
+                <!-- AI Symptom Checker Section -->
+                <div class="card glass-panel span-col">
+                    <h2>🤖 AI Symptom Checker</h2>
+                    <p class="placeholder-text" style="align-self: flex-start; margin-top:0;">Describe how you're
+                        feeling for a quick medical evaluation context.</p>
+                    <div style="display:flex; gap:8px; margin-bottom: 12px; margin-top: 10px;">
+                        <input type="text" id="symptom-input" placeholder="e.g. fever, headache"
+                            style="flex:1; padding:10px; border-radius:8px; border:1px solid var(--panel-border); background:rgba(0,0,0,0.2); color:white;">
+                        <button id="symptom-btn" class="btn btn-secondary">Evaluate</button>
+                    </div>
+                    <div id="symptom-result" class="status-banner" style="display: none; margin-bottom: 0;">
+                        <ion-icon name="information-circle-outline"></ion-icon>
+                        <div class="status-info">
+                            <h3 id="symptom-urgency">Result</h3>
+                            <p id="symptom-advice">Advice will appear here.</p>
+                        </div>
+                    </div>
+                    <!-- SOS Map Container -->
+                    <div id="sos-map-container" style="display: none; margin-top: 15px;">
+                        <h3 style="color: var(--danger); margin-bottom: 10px;"><ion-icon name="warning"></ion-icon> Emergency Nearby Hospitals</h3>
+                        <div id="sos-map" style="height: 250px; border-radius: 8px; width: 100%; border: 1px solid var(--danger);"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alternatives View -->
+            <div id="view-alternatives" class="dashboard-grid content-view" style="display: none;">
+                <div class="card glass-panel span-col">
+                    <h2>🔄 Find Similar Medicines (Generic Salts)</h2>
+                    <p class="placeholder-text" style="align-self: flex-start; margin-top:0;">Enter a medicine name to find cheaper alternatives or substitutes with the exact same active ingredients (Salts).</p>
+                    
+                    <div style="display:flex; gap:8px; margin-bottom: 12px; margin-top: 10px;">
+                        <input type="text" id="alternative-input" placeholder="e.g. Dolo 650, or Crocin"
+                            style="flex:1; padding:10px; border-radius:8px; border:1px solid var(--panel-border); background:rgba(0,0,0,0.2); color:white;">
+                        <button id="alternative-btn" class="btn btn-primary">Find Alternatives</button>
+                    </div>
+
+                    <div id="alternative-results" style="margin-top: 20px; white-space: pre-wrap; color: var(--accent); min-height: 50px;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- RAG Report Analyzer View -->
+            <div id="view-rag" class="dashboard-grid content-view" style="display: none;">
+                <div class="card glass-panel span-col">
+                    <h2>📄 AI Medical Document & Lab Report Analyzer</h2>
+                    <p class="placeholder-text" style="align-self: flex-start; margin-top:0;">Upload a blood test, Rx, or any medical document. Our AI will analyze the findings against your current medication for out-of-range metrics and safety risks.</p>
+                    
+                    <div class="upload-area mt-10" style="display:flex; gap:16px; position: relative;">
+                        <input type="file" id="rag-upload" accept="image/*,application/pdf" hidden>
+                        <button class="btn btn-secondary"
+                            style="flex:1; justify-content: center; padding: 20px; font-size: 18px;"
+                            onclick="document.getElementById('rag-upload').click()">
+                            <ion-icon name="cloud-upload-outline" style="font-size: 24px;"></ion-icon> Upload Document
+                        </button>
+                    </div>
+
+                    <div id="rag-loading" style="display: none; margin-top:20px; color:var(--accent);">
+                        <ion-icon name="sync-outline" style="animation: spin 2s linear infinite;"></ion-icon> Analyzing document...
+                    </div>
+                    
+                    <div id="rag-results" style="display:none; margin-top: 20px; text-align:left;">
+                        <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+                            <h3 style="color:var(--accent)"><ion-icon name="reader-outline"></ion-icon> AI Summary</h3>
+                            <p id="rag-summary" style="margin-top:5px;"></p>
+                        </div>
+                        <div style="background: rgba(255,100,100,0.1); padding: 15px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid var(--danger);">
+                            <h3 style="color:var(--danger)"><ion-icon name="warning-outline"></ion-icon> Abnormalities & Risks</h3>
+                            <ul id="rag-abnormalities" style="margin-top:5px; padding-left:20px;"></ul>
+                        </div>
+                        <div style="background: rgba(100,255,100,0.1); padding: 15px; border-radius: 8px; border-left: 4px solid var(--success);">
+                            <h3 style="color:var(--success)"><ion-icon name="medkit-outline"></ion-icon> Recommendations</h3>
+                            <ul id="rag-recommendations" style="margin-top:5px; padding-left:20px;"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Reports View -->
+            <div id="view-reports" class="dashboard-grid content-view" style="display: none;">
+                <div class="card glass-panel span-col"
+                    style="display: flex; justify-content: space-between; align-items: center; flex-direction: row; flex-wrap: wrap;">
+                    <div>
+                        <h2 id="reports-patient-title" style="margin-bottom: 4px;">📊 AI Health Report & Summary</h2>
+                        <p class="placeholder-text" style="margin:0;">An overview of your tracked medications and
+                            schedule insights.</p>
+                    </div>
+                    <button class="btn btn-primary" id="btn-export-pdf" style="margin-top: 10px;">
+                        <ion-icon name="download-outline"></ion-icon> Export PDF Report
+                    </button>
+                </div>
+
+                <div style="display: flex; gap: 20px; margin-top: 20px;">
+                    <div style="flex: 1; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px;">
+                        <h3 style="color: var(--text-muted); font-size: 14px; margin-bottom: 8px;">Total Tracked
+                            Meds</h3>
+                        <div id="report-total" style="font-size: 32px; font-weight: 700; color: var(--accent);">0
+                        </div>
+                    </div>
+                    <div style="flex: 1; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px;">
+                        <h3 style="color: var(--text-muted); font-size: 14px; margin-bottom: 8px;">Overall Status
+                        </h3>
+                        <div id="report-status" style="font-size: 24px; font-weight: 700; color: var(--success);">
+                            Checking...</div>
+                    </div>
+                </div>
+
+                <!-- ML Prediction Block -->
+                <div class="card span-col mt-10" style="background: rgba(0,0,0,0.3); border: 1px solid var(--secondary); margin-top: 20px; display:none;" id="ml-prediction-container">
+                    <div style="display: flex; align-items:center; gap: 10px;">
+                        <ion-icon name="hardware-chip-outline" style="font-size:24px; color:var(--secondary)"></ion-icon>
+                        <h3 style="color:var(--secondary); margin:0;">Predictive Adherence ML Engine</h3>
+                        <span class="badge" style="background:var(--secondary)">Live Model</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:15px; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <p style="margin:0; font-size:14px; color:var(--text-muted)">Probability of taking Next scheduled Dose</p>
+                            <h2 style="margin:0; font-size:28px;" id="ml-taken-prob">--%</h2>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius:8px; border-left: 3px solid var(--warning);" id="ml-risk-box">
+                            <p style="margin:0; font-size:14px; font-weight:bold;" id="ml-risk-label">Analyzing Risk...</p>
+                            <p style="margin:5px 0 0 0; font-size:13px; max-width: 300px; color:var(--text-muted);" id="ml-advice">Training data requires more logs.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Area for Phase 3 -->
+                <div style="margin-top: 20px; display:flex; gap: 20px; height: 250px;">
+                    <div
+                        style="flex: 1; background: rgba(0,0,0,0.2); padding: 16px; border-radius: 12px; position:relative;">
+                        <canvas id="adherencePieChart"></canvas>
+                    </div>
+                    <div
+                        style="flex: 2; background: rgba(0,0,0,0.2); padding: 16px; border-radius: 12px; position:relative;">
+                        <canvas id="adherenceBarChart"></canvas>
+                    </div>
+                </div>
+
+                <div style="margin-top: 24px; padding: 20px; background: var(--panel-border); border-radius: 12px;">
+                    <h3 style="margin-bottom: 12px;">AI Assistant Insights</h3>
+                    <p id="report-summary" style="line-height: 1.6;">Generating your personalized health insights...
+                    </p>
+                </div>
+
+                <button class="btn btn-primary mt-10" onclick="fetchReports()" style="align-self: flex-start;">
+                    <ion-icon name="refresh-outline"></ion-icon> Regenerate Report
+                </button>
+            </div>
+    </div>
+    </main>
+    </div>
+
+    <!-- Floating Voice Assistant -->
+    <button id="voice-assistant-btn" class="floating-mic" title="Activate Voice Assistant">
+        <div class="mic-wave" id="mic-wave"></div>
+        <ion-icon name="mic-outline"></ion-icon>
+    </button>
+
+    <!-- AI Health Assistant Floating Chat -->
+    <div id="chat-widget" class="chat-container glass-panel">
+        <div class="chat-header">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="status-dot"></div>
+                <span style="font-weight: 600;">MedAI Chatbot</span>
+            </div>
+            <button id="chat-close" style="background:none; border:none; color:white; cursor:pointer;"><ion-icon
+                    name="close-outline"></ion-icon></button>
+        </div>
+        <div id="chat-messages" class="chat-messages">
+            <div class="message bot">Hello! I'm your AI Medical Assistant. How can I help you today?</div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chat-input" placeholder="Ask about symptoms, meds...">
+            <button id="chat-send" class="btn-icon"><ion-icon name="send"></ion-icon></button>
+        </div>
+    </div>
+
+    <button id="chat-toggle-btn" class="chat-toggle floating-btn" title="Open AI Chat">
+        <ion-icon name="chatbubble-ellipses-outline"></ion-icon>
+    </button>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <ion-icon name="information-circle"></ion-icon>
+        <span id="toast-message">Message</span>
+    </div>
+
+    <!-- Chart.js for data visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
