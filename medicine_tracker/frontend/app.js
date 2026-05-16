@@ -1,4 +1,4 @@
-const API_BASE = 'http://127.0.0.1:5000/api';
+const API_BASE = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') && window.location.port === '3000' ? 'http://127.0.0.1:5000/api' : '/api';
 
 // PWA Service Worker Registration
 if ('serviceWorker' in navigator) {

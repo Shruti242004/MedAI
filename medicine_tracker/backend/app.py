@@ -37,7 +37,16 @@ if gemini_keys:
 else:
     print("[AI] WARNING: GEMINI_API_KEY is missing!")
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder='../frontend', static_url_path='/')
+
+@app.route('/')
+@app.route('/<path:path>')
+def serve_frontend(path="index.html"):
+    import os
+    if path != "" and os.path.exists(os.path.join(app.static_folder, path)):
+        return app.send_static_file(path)
+    else:
+        return app.send_static_file('index.html')
 CORS(app, resources={r"/api/*": {"origins": "*"}}, supports_credentials=True, allow_headers=["Content-Type", "X-User-Id"])
 
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///tracker.db'
